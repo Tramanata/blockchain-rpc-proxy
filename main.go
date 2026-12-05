@@ -1,32 +1,21 @@
 package main
 
 import (
-	"errors"
 	"fmt"
-	"log"
+	"io"
+	"net/http"
 )
 
-func Hello(name string) (string, error) {
-	if name == "" {
-		return "", errors.New("empty name")
-	}
+func getRoot(w http.ResponseWriter, r *http.Request) {
+	fmt.Printf("got / request\n")
+	io.WriteString(w, "This is Tyler's Website\n")
+}
 
-	message := fmt.Sprintf("Hello!, %v. Welcome", name)
-	return message, nil
+func getHello(w http.ResponseWriter, r *http.Request) {
+	fmt.Printf("got /hello request\n")
+	io.WriteString(w, "Hello, HTTP!\n")
 }
 
 func main() {
-	message, err := Hello("Tyler")
 
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	fmt.Println(message)
-
-	message2, err2 := Hello("")
-	if err2 != nil {
-		log.Fatal(err2)
-	}
-	fmt.Println(message2)
 }
