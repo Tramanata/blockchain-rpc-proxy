@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"log"
 )
 
 func Hello(name string) (string, error) {
@@ -17,7 +18,15 @@ func Hello(name string) (string, error) {
 func main() {
 	message, err := Hello("Tyler")
 
-	if err == nil {
-		
+	if err != nil {
+		log.Fatal(err)
 	}
+
+	fmt.Println(message)
+
+	message2, err2 := Hello("")
+	if err2 != nil {
+		log.Fatal(err2)
+	}
+	fmt.Println(message2)
 }
