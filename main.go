@@ -1,32 +1,21 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"log"
+	"net/http"
 )
 
-func Hello(name string) (string, error) {
-	if name == "" {
-		return "", errors.New("empty name")
-	}
-
-	message := fmt.Sprintf("Hello!, %v. Welcome", name)
-	return message, nil
+func healthHandler(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintf(w, "Ok")
 }
 
 func main() {
-	message, err := Hello("Tyler")
+	mux := http.NewServeMux() //Create own isolated router
 
-	if err != nil {
-		log.Fatal(err)
-	}
+	mux.HandleFunc("GET /health", healthHandler)
 
-	fmt.Println(message)
-
-	message2, err2 := Hello("")
-	if err2 != nil {
-		log.Fatal(err2)
-	}
-	fmt.Println(message2)
+	fmt.Println("Server starting on port 8080...")
+	log.Fatal(http.ListenAndServe(":8080", mux))
 }
