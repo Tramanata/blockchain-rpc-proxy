@@ -7,13 +7,14 @@ import (
 )
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintf(w, "Checking health")
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintf(w, "Ok")
 }
 
 func main() {
 	mux := http.NewServeMux() //Create own isolated router
 
-	mux.HandleFunc("/health", healthHandler)
+	mux.HandleFunc("GET /health", healthHandler)
 
 	fmt.Println("Server starting on port 8080...")
 	log.Fatal(http.ListenAndServe(":8080", mux))
