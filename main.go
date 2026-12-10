@@ -49,6 +49,7 @@ func main() {
 	mux := http.NewServeMux() //Create own isolated router
 
 	mux.HandleFunc("GET /health", healthHandler)
+	mux.HandleFunc("POST /rpc", rpcHandler)
 
 	fmt.Println("Server starting on port 8080...")
 	log.Fatal(http.ListenAndServe(":8080", mux))
