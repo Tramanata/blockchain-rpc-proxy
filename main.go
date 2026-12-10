@@ -18,6 +18,23 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "Ok")
 }
 
+func rpcHandler(w http.ResponseWriter, r *http.Request) {
+	upstreamReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, upstreamNode, r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	upstreamReq.Header.Set("Content-Type", "application/json")
+
+	upstreamResponse, err := upstreamClient.Do(upstreamReq)
+	if err != nil {
+		w.WriteHeader(http.StatusBadGateway)
+		return
+	}
+
+	defer upstreamResponse.Body.Close()
+}
+
 func main() {
 	mux := http.NewServeMux() //Create own isolated router
 
