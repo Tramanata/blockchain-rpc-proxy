@@ -4,7 +4,14 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"time"
 )
+
+const upstreamNode = "https://mainnet.base.org"
+
+var upstreamClient = &http.Client{
+	Timeout: 5 * time.Second,
+}
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
