@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"time"
@@ -19,6 +20,7 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func rpcHandler(w http.ResponseWriter, r *http.Request) {
+	//Sending request to upstream node
 	upstreamReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, upstreamNode, r.Body)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
@@ -31,8 +33,16 @@ func rpcHandler(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadGateway)
 		return
 	}
-
 	defer upstreamResponse.Body.Close()
+
+	//sending response to caller
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(upstreamResponse.StatusCode)
+
+	_, err = io.Copy(w, upstreamResponse.Body)
+	if err != nil {
+		log.Println(err)
+	}
 }
 
 func main() {
