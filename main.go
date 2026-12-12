@@ -8,18 +8,19 @@ import (
 	"time"
 )
 
-const upstreamNode = "https://mainnet.base.org"
-
-var upstreamClient = &http.Client{
-	Timeout: 5 * time.Second,
-}
-
 func healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprintf(w, "Ok")
 }
 
-func rpcHandler(w http.ResponseWriter, r *http.Request) {
+func (p *NodePool) rpcHandler(w http.ResponseWriter, r *http.Request) {
+	nodePointer, err := p.NextHealthyNode()
+	if err != nil {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		return
+	}
+	upstreamNode := nodePointer.URL
+
 	//Sending request to upstream node
 	upstreamReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, upstreamNode, r.Body)
 	if err != nil {
@@ -28,7 +29,7 @@ func rpcHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	upstreamReq.Header.Set("Content-Type", "application/json")
 
-	upstreamResponse, err := upstreamClient.Do(upstreamReq)
+	upstreamResponse, err := p.client.Do(upstreamReq)
 	if err != nil {
 		w.WriteHeader(http.StatusBadGateway)
 		return
@@ -47,9 +48,10 @@ func rpcHandler(w http.ResponseWriter, r *http.Request) {
 
 func main() {
 	mux := http.NewServeMux() //Create own isolated router
+	pool := NewNodePool([]string{"https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://1rpc.io/base"}, 10*time.Second)
 
 	mux.HandleFunc("GET /health", healthHandler)
-	mux.HandleFunc("POST /rpc", rpcHandler)
+	mux.HandleFunc("POST /rpc", pool.rpcHandler)
 
 	fmt.Println("Server starting on port 8080...")
 	log.Fatal(http.ListenAndServe(":8080", mux))
