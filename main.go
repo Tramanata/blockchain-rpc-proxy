@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -21,6 +22,25 @@ func (p *NodePool) healthHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *NodePool) rpcHandler(w http.ResponseWriter, r *http.Request) {
+	bodybytes, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println(err)
+	}
+	key, cacheable := p.cache.checkCache(bodybytes)
+	cachedUpstreamResponse, inCache := p.cache.Get(key)
+
+	if cacheable && inCache {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Cache", "HIT")
+		w.WriteHeader(http.StatusOK)
+
+		w.Write(cachedUpstreamResponse.([]byte))
+		if err != nil {
+			log.Println(err)
+		}
+		return
+	}
+
 	nodePointer, err := p.NextHealthyNode()
 	if err != nil {
 		w.WriteHeader(http.StatusServiceUnavailable)
@@ -29,7 +49,7 @@ func (p *NodePool) rpcHandler(w http.ResponseWriter, r *http.Request) {
 	upstreamNode := nodePointer.URL
 
 	//Sending request to upstream node
-	upstreamReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, upstreamNode, r.Body)
+	upstreamReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, upstreamNode, bytes.NewReader(bodybytes))
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
@@ -44,20 +64,32 @@ func (p *NodePool) rpcHandler(w http.ResponseWriter, r *http.Request) {
 	defer upstreamResponse.Body.Close()
 
 	//sending response to caller
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(upstreamResponse.StatusCode)
-
-	_, err = io.Copy(w, upstreamResponse.Body)
+	respBytes, err := io.ReadAll(upstreamResponse.Body)
 	if err != nil {
 		log.Println(err)
 	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("X-Cache", "MISS")
+	w.WriteHeader(upstreamResponse.StatusCode)
+	_, err = w.Write(respBytes)
+	if err != nil {
+		log.Println(err)
+	}
+
+	if cacheable && upstreamResponse.StatusCode == 200 {
+		p.cache.Set(key, respBytes, 5*time.Second)
+	}
+
 }
 
 func main() {
+	//cache := Cache{}
 	mux := http.NewServeMux() //Create own isolated router
 	pool := NewNodePool([]string{"https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://1rpc.io/base"}, 10*time.Second)
 
 	go pool.StartHealthCheck(10 * time.Second)
+	go pool.cache.StartCacheCleanup(5 * time.Second)
 	mux.HandleFunc("GET /health", pool.healthHandler)
 	mux.HandleFunc("POST /rpc", pool.rpcHandler)
 

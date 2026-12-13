@@ -16,21 +16,24 @@ type Node struct {
 
 type NodePool struct {
 	nodes   []*Node
+	cache   *Cache
 	client  *http.Client
 	current int
 	mu      sync.RWMutex
 	// Read/Write Mutual Exclusive: Any amount of reads on nodes concurrently
 	// Read/Write Mutual Exclusive: Only 1 write on node at once
+
 }
 
 // Constructor for New Node Pool
 func NewNodePool(urls []string, timeout time.Duration) *NodePool {
 	nodes := make([]*Node, 0, len(urls))
+
 	for _, u := range urls { //Initializing node list
 		nodes = append(nodes, &Node{URL: u, Healthy: true}) //Go's Zero Values BlockNumber and Latency equal 0
 	}
 
-	return &NodePool{nodes: nodes, client: &http.Client{Timeout: timeout}}
+	return &NodePool{nodes: nodes, cache: &Cache{}, client: &http.Client{Timeout: timeout}}
 }
 
 // Round-Robin Method for Next Healthy Node
