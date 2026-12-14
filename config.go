@@ -13,7 +13,7 @@ var CacheAllowList = []string{
 	"eth_getTransactionByBlockHashAndIndex",
 	"eth_getTransactionReceipt",
 
-	// Read-only state & block queries (safe with your 5s TTL)
+	// Read-only state & block queries (safe with a 5s TTL)
 	"eth_blockNumber",
 	"eth_getBlockByNumber",
 	"eth_getBlockTransactionCountByNumber",
