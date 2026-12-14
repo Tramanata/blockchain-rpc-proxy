@@ -21,8 +21,6 @@ type Message struct {
 	Params json.RawMessage
 }
 
-var CacheAllowList = []string{"a", "b", "c"}
-
 func (c *Cache) Set(key string, value interface{}, expiration time.Duration) {
 	c.cacheMap.Store(key, CacheItem{value, time.Now().Add(expiration)})
 
